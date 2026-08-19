@@ -1,4 +1,6 @@
 # Atividades 1
 
-[Assunto](Assunto.pdf)  
+- Câmeras 3D / 360 / LiDAR
+- Impressoras 3D
+
 [Slides.pdf](Slides.pdf)  
