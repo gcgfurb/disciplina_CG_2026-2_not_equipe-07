@@ -22,7 +22,7 @@ namespace gcgcg
     private char rotuloAtual = '?';
     private Dictionary<char, Objeto> grafoLista = [];
     private Objeto objetoSelecionado = null;
-    private SplineBezier splineBezier = null;
+    private Spline spline = null;
     private Transformacao4D matrizGrafo = new();
 
 #if CG_Gizmo
@@ -86,11 +86,11 @@ namespace gcgcg
 #endif
 
       #region Objeto: Spline de Bezier
-      splineBezier = new SplineBezier(mundo, ref rotuloAtual)
+      spline = new Spline(mundo, ref rotuloAtual)
       {
         ShaderObjeto = _shaderAmarela
       };
-      objetoSelecionado = splineBezier;
+      objetoSelecionado = spline;
       #endregion
 
 #if CG_Privado
@@ -109,8 +109,8 @@ namespace gcgcg
       #region Objeto: SrPalito  
       objetoSelecionado = new SrPalito(mundo, ref rotuloAtual);
       #endregion
-      #region Objeto: SplineBezier
-      objetoSelecionado = new SplineBezier(mundo, ref rotuloAtual);
+      #region Objeto: Spline
+      objetoSelecionado = new Spline(mundo, ref rotuloAtual);
       #endregion
       #region Objeto: SplineInter
       objetoSelecionado = new SplineInter(mundo, ref rotuloAtual);
@@ -158,17 +158,17 @@ namespace gcgcg
       #region Teclado do enunciado: Spline
       const double passo = 0.01;
       if (estadoTeclado.IsKeyPressed(Keys.Space))
-        splineBezier.AtualizarSpline(new Ponto4D(0, 0, 0), true);
+        spline.AtualizarSpline(new Ponto4D(0, 0, 0), true);
 
-      if (estadoTeclado.IsKeyPressed(Keys.C)) splineBezier.AtualizarSpline(new Ponto4D(0, +passo, 0), false);
-      if (estadoTeclado.IsKeyPressed(Keys.B)) splineBezier.AtualizarSpline(new Ponto4D(0, -passo, 0), false);
-      if (estadoTeclado.IsKeyPressed(Keys.E)) splineBezier.AtualizarSpline(new Ponto4D(-passo, 0, 0), false);
-      if (estadoTeclado.IsKeyPressed(Keys.D)) splineBezier.AtualizarSpline(new Ponto4D(+passo, 0, 0), false);
+      if (estadoTeclado.IsKeyPressed(Keys.C)) spline.AtualizarSpline(new Ponto4D(0, +passo, 0), false);
+      if (estadoTeclado.IsKeyPressed(Keys.B)) spline.AtualizarSpline(new Ponto4D(0, -passo, 0), false);
+      if (estadoTeclado.IsKeyPressed(Keys.E)) spline.AtualizarSpline(new Ponto4D(-passo, 0, 0), false);
+      if (estadoTeclado.IsKeyPressed(Keys.D)) spline.AtualizarSpline(new Ponto4D(+passo, 0, 0), false);
 
       if (estadoTeclado.IsKeyPressed(Keys.Equal) || estadoTeclado.IsKeyPressed(Keys.KeyPadAdd))
-        splineBezier.SplineQtdPto(+1);
+        spline.SplineQtdPto(+1);
       if (estadoTeclado.IsKeyPressed(Keys.Comma))
-        splineBezier.SplineQtdPto(-1);
+        spline.SplineQtdPto(-1);
       #endregion
 
       if (estadoTeclado.IsKeyPressed(Keys.Tab))

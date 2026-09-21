@@ -9,28 +9,32 @@ namespace gcgcg
   /// Spline de Bezier (curva cubica: 4 pontos de controle).
   /// A curva sai da matriz de pesos de Bernstein; o OpenGL nao calcula nada.
   /// </summary>
-  internal class SplineBezier : Objeto
+  internal class Spline : Objeto
   {
     private int ptoSelecionado = 0;
     private char rotuloAtual;
-    private readonly int splineQtdPtoMax = 10;
+    private const int splineQtdPtoMax = 100;
     private int splineQtdPto = 10;
     private const int splineQtdPtoMin = 2;
     private const int qtdPtosControle = 4;   // cubica
 
-    private Poligono poliedroControle;
+    // Fonte da verdade das posicoes dos pontos de controle: os SegReta e os Ponto
+    // sao apenas o desenho dela.
+    private readonly Ponto4D[] ptosControle = new Ponto4D[qtdPtosControle];
+    private SegReta[] poliedroControle;
     private Ponto[] pontosControleObj;
     private double[,] matrizPeso;
 
     private readonly Shader shaderPtoNormal = new("Shaders/shader.vert", "Shaders/shaderBranca.frag");
     private readonly Shader shaderPtoSelecionado = new("Shaders/shader.vert", "Shaders/shaderVermelha.frag");
 
-    public SplineBezier(Objeto _paiRef, ref char _rotulo) : base(_paiRef, ref _rotulo)
+    public Spline(Objeto _paiRef, ref char _rotulo) : base(_paiRef, ref _rotulo)
     {
       PrimitivaTipo = PrimitiveType.LineStrip;
       PrimitivaTamanho = 2;
 
       rotuloAtual = _rotulo;
+      PontosControleIniciais();
       PoliedroControle();
       PontosControle();
       _rotulo = rotuloAtual;    // devolve o cursor de rotulos ao Mundo: rotulo repetido quebra o grafo de cena
@@ -39,23 +43,33 @@ namespace gcgcg
       Atualizar();
     }
 
-    /// <summary> Poliedro de controle: LineStrip (nao pode fechar) em ciano. </summary>
+    /// <summary> Partida nos 4 cantos: a curva nasce como uma cupula, igual ao gabarito. </summary>
+    private void PontosControleIniciais()
+    {
+      ptosControle[0] = new Ponto4D(-0.5, -0.5, 0);   // inferior esquerdo
+      ptosControle[1] = new Ponto4D(-0.5, 0.5, 0);    // superior esquerdo
+      ptosControle[2] = new Ponto4D(0.5, 0.5, 0);     // superior direito
+      ptosControle[3] = new Ponto4D(0.5, -0.5, 0);    // inferior direito
+    }
+
+    /// <summary>
+    /// Poliedro de controle: um SegReta ciano por par de pontos de controle vizinhos,
+    /// conforme o enunciado ("SegReta.cs para desenhar o poliedro de controle").
+    /// Sao 3 segmentos para 4 pontos — o poliedro de controle nao fecha.
+    /// </summary>
     private void PoliedroControle()
     {
-      // Partida nos 4 cantos: a curva nasce como uma cupula, igual ao gabarito.
-      List<Ponto4D> ptos =
-      [
-        new Ponto4D(-0.5, -0.5, 0),   // inferior esquerdo
-        new Ponto4D(-0.5,  0.5, 0),   // superior esquerdo
-        new Ponto4D( 0.5,  0.5, 0),   // superior direito
-        new Ponto4D( 0.5, -0.5, 0)    // inferior direito
-      ];
-      poliedroControle = new Poligono(this, ref rotuloAtual, ptos)
+      Shader shaderCiano = new("Shaders/shader.vert", "Shaders/shaderCiano.frag");
+      poliedroControle = new SegReta[qtdPtosControle - 1];
+      for (int i = 0; i < poliedroControle.Length; i++)
       {
-        PrimitivaTipo = PrimitiveType.LineStrip,
-        PrimitivaTamanho = 1,
-        ShaderObjeto = new Shader("Shaders/shader.vert", "Shaders/shaderCiano.frag")
-      };
+        poliedroControle[i] = new SegReta(this, ref rotuloAtual, ptosControle[i], ptosControle[i + 1])
+        {
+          PrimitivaTipo = PrimitiveType.Lines,
+          PrimitivaTamanho = 1,
+          ShaderObjeto = shaderCiano
+        };
+      }
     }
 
     /// <summary> Um objeto Ponto por ponto de controle; o selecionado fica vermelho. </summary>
@@ -64,7 +78,7 @@ namespace gcgcg
       pontosControleObj = new Ponto[qtdPtosControle];
       for (int i = 0; i < qtdPtosControle; i++)
       {
-        Ponto4D pc = poliedroControle.PontosId(i);
+        Ponto4D pc = ptosControle[i];
         pontosControleObj[i] = new Ponto(this, ref rotuloAtual, new Ponto4D(pc.X, pc.Y, 0))
         {
           PrimitivaTipo = PrimitiveType.Points,
@@ -105,9 +119,8 @@ namespace gcgcg
         double x = 0, y = 0;
         for (int i = 0; i <= n; i++)
         {
-          Ponto4D pc = poliedroControle.PontosId(i);
-          x += matrizPeso[k, i] * pc.X;
-          y += matrizPeso[k, i] * pc.Y;
+          x += matrizPeso[k, i] * ptosControle[i].X;
+          y += matrizPeso[k, i] * ptosControle[i].Y;
         }
         curva.Add(new Ponto4D(x, y, 0));
       }
@@ -126,14 +139,29 @@ namespace gcgcg
         return;   // so muda a cor: a curva nao mudou
       }
 
-      Ponto4D pAtual = poliedroControle.PontosId(ptoSelecionado);
-      Ponto4D pNovo = new(pAtual.X + ptoInc.X, pAtual.Y + ptoInc.Y, 0);
+      Ponto4D pAtual = ptosControle[ptoSelecionado];
+      ptosControle[ptoSelecionado] = new Ponto4D(pAtual.X + ptoInc.X, pAtual.Y + ptoInc.Y, 0);
 
+      PoliedroControleAtualizar();
       // Instancias separadas: compartilhar uma so aliasaria as duas listas de pontos.
-      poliedroControle.PontosAlterar(new Ponto4D(pNovo.X, pNovo.Y, 0), ptoSelecionado);
-      pontosControleObj[ptoSelecionado].PontosAlterar(new Ponto4D(pNovo.X, pNovo.Y, 0), 0);
+      pontosControleObj[ptoSelecionado].PontosAlterar(
+        new Ponto4D(ptosControle[ptoSelecionado].X, ptosControle[ptoSelecionado].Y, 0), 0);
 
       Atualizar();
+    }
+
+    /// <summary>
+    /// O ponto de controle i e extremo de ate dois segmentos: o que chega (i-1) e o que sai (i).
+    /// </summary>
+    private void PoliedroControleAtualizar()
+    {
+      int i = ptoSelecionado;
+      Ponto4D p = ptosControle[i];
+
+      if (i > 0)
+        poliedroControle[i - 1].PontosAlterar(new Ponto4D(p.X, p.Y, 0), 1);
+      if (i < poliedroControle.Length)
+        poliedroControle[i].PontosAlterar(new Ponto4D(p.X, p.Y, 0), 0);
     }
 
     /// <summary> Quantidade de pontos calculados na curva; os pesos dependem dela. </summary>
@@ -154,7 +182,7 @@ namespace gcgcg
     {
       System.Console.WriteLine("__________________________________ \n");
       string retorno;
-      retorno = "__ Objeto SplineBezier _ Pontos calculados: " + splineQtdPto + "/" + splineQtdPtoMax +
+      retorno = "__ Objeto Spline _ Pontos calculados: " + splineQtdPto + "/" + splineQtdPtoMax +
                 " _ Pontos de controle: " + qtdPtosControle +
                 " _ Selecionado: " + ptoSelecionado + "\n";
       retorno += base.ImprimeToString();
