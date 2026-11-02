@@ -26,6 +26,31 @@ namespace gcgcg
       base.ObjetoAtualizar();
     }
 
+    // A BBox é calculada no espaço global; o pivô precisa estar no espaço do pai.
+    private Ponto4D CentroBBoxNoPai()
+    {
+      ObjetoAtualizar();
+      Transformacao4D matrizPai = new Transformacao4D().MultiplicarMatriz(paiRef.ObjetoMatrizGlobal());
+      matrizPai.Inversa();
+      return matrizPai.MultiplicarPonto(Bbox().ObterCentro);
+    }
+
+    public void EscalaBBox(double escala)
+    {
+      Ponto4D centro = CentroBBoxNoPai();
+      MatrizTranslacaoXYZ(-centro.X, -centro.Y, 0);
+      MatrizEscalaXYZ(escala, escala, 1);
+      MatrizTranslacaoXYZ(centro.X, centro.Y, 0);
+    }
+
+    public void RotacaoBBox(double angulo)
+    {
+      Ponto4D centro = CentroBBoxNoPai();
+      MatrizTranslacaoXYZ(-centro.X, -centro.Y, 0);
+      MatrizRotacao(angulo);
+      MatrizTranslacaoXYZ(centro.X, centro.Y, 0);
+    }
+
 #if CG_DEBUG
     public override string ToString()
     {

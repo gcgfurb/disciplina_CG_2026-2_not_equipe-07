@@ -12,6 +12,7 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
 namespace gcgcg
 {
@@ -24,6 +25,10 @@ namespace gcgcg
     private Objeto objetoSelecionado = null;
     private Poligono objetoNovo = null;
     private Transformacao4D matrizGrafo = new();
+
+    private const double passoTranslacao = 0.05;
+    private const double fatorEscala = 1.1;
+    private const double passoRotacao = 10;
 
 #if CG_Gizmo
     private readonly float[] _sruEixos =
@@ -195,7 +200,7 @@ namespace gcgcg
       // Quando pressionar a tecla Enter finaliza o desenho do novo polígono.  
       if (estadoTeclado.IsKeyPressed(Keys.Enter) && objetoNovo != null)
       {
-        objetoNovo.PontosRemoverUltimo();  // o último ponto é o do rastro, que segue o mouse
+        objetoNovo.PontosRemoverUltimo();
         if (objetoNovo.PontosListaTamanho < 2)
           objetoNovo.ObjetoRemover();
         else
@@ -203,8 +208,6 @@ namespace gcgcg
         objetoNovo = null;
       }
 
-      // Enquanto um polígono está sendo desenhado, as edições abaixo ficam bloqueadas:
-      // sem isso, o polígono em desenho poderia ser removido e o rastro acessaria uma lista vazia.
       bool podeEditar = objetoSelecionado != null && objetoNovo == null;
 
       // ## 3. Estrutura de dados: polígono
@@ -226,7 +229,6 @@ namespace gcgcg
       // Utilize a tecla E para remover o vértice do polígono selecionado mais próximo do ponto do mouse.
       if (estadoTeclado.IsKeyPressed(Keys.E) && podeEditar)
       {
-        // PontoMaisPerto devolve -1 quando o polígono ficou com menos de dois vértices e foi removido.
         if (objetoSelecionado.PontoMaisPerto(PontoMouseObjeto(objetoSelecionado), true) < 0)
           objetoSelecionado = null;
       }
@@ -250,44 +252,35 @@ namespace gcgcg
         objetoSelecionado.ShaderObjeto = _shaderAzul;
 
       // ## 10. Transformações Geométricas: translação
-      // Utilizando as teclas das setas direcionais (cima/baixo,direita,esquerda) movimente o polígono selecionado.  
-      if (estadoTeclado.IsKeyPressed(Keys.Left) && objetoSelecionado != null)
-        Console.WriteLine("## 10. Transformações Geométricas: translação - esquerda");
-      if (estadoTeclado.IsKeyPressed(Keys.Right) && objetoSelecionado != null)
-        Console.WriteLine("## 10. Transformações Geométricas: translação - direita");
-      if (estadoTeclado.IsKeyPressed(Keys.Up) && objetoSelecionado != null)
-        Console.WriteLine("## 10. Transformações Geométricas: translação - cima");
-      if (estadoTeclado.IsKeyPressed(Keys.Down) && objetoSelecionado != null)
-        Console.WriteLine("## 10. Transformações Geométricas: translação - baixo");
+      // Utilizando as teclas das setas direcionais (cima/baixo,direita,esquerda) movimente o polígono selecionado.
+      if (estadoTeclado.IsKeyPressed(Keys.Left) && podeEditar)
+        objetoSelecionado.MatrizTranslacaoXYZ(-passoTranslacao, 0, 0);
+      if (estadoTeclado.IsKeyPressed(Keys.Right) && podeEditar)
+        objetoSelecionado.MatrizTranslacaoXYZ(passoTranslacao, 0, 0);
+      if (estadoTeclado.IsKeyPressed(Keys.Up) && podeEditar)
+        objetoSelecionado.MatrizTranslacaoXYZ(0, passoTranslacao, 0);
+      if (estadoTeclado.IsKeyPressed(Keys.Down) && podeEditar)
+        objetoSelecionado.MatrizTranslacaoXYZ(0, -passoTranslacao, 0);
+
       // ## 11. Transformações Geométricas: escala
-      // Utilizando as teclas PageUp/PageDown redimensione o polígono selecionado em relação ao SRU.  [TODO: testar]
-      if (estadoTeclado.IsKeyPressed(Keys.PageUp) && objetoSelecionado != null)
-        Console.WriteLine("## 11. Transformações Geométricas: escala - PageUp");
-      if (estadoTeclado.IsKeyPressed(Keys.PageDown) && objetoSelecionado != null)
-        Console.WriteLine("## 11. Transformações Geométricas: escala - PageDown");
-      // Utilizando as teclas Home/End redimensione o polígono selecionado em relação ao centro da sua BBox.  [TODO: testar]
-      if (estadoTeclado.IsKeyPressed(Keys.Home) && objetoSelecionado != null)
-        Console.WriteLine("## 11. Transformações Geométricas: escala - Home");
-      if (estadoTeclado.IsKeyPressed(Keys.End) && objetoSelecionado != null)
-        Console.WriteLine("## 11. Transformações Geométricas: escala - End");
+      // Utilizando as teclas Home/End redimensione o polígono selecionado em relação ao centro da sua BBox.
+      if (estadoTeclado.IsKeyPressed(Keys.Home) && podeEditar && objetoSelecionado is Poligono poligonoAumentar)
+        poligonoAumentar.EscalaBBox(fatorEscala);
+      if (estadoTeclado.IsKeyPressed(Keys.End) && podeEditar && objetoSelecionado is Poligono poligonoDiminuir)
+        poligonoDiminuir.EscalaBBox(1 / fatorEscala);
+
       // ## 12. Transformações Geométricas: rotação
-      // Utilizando as teclas numéricas 1 e 2 gire o polígono selecionado em relação ao SRU.
-      if (estadoTeclado.IsKeyPressed(Keys.D1) && objetoSelecionado != null)
-        Console.WriteLine("## 12. Transformações Geométricas: rotação - Tecla 1");
-      if (estadoTeclado.IsKeyPressed(Keys.D2) && objetoSelecionado != null)
-        Console.WriteLine("## 12. Transformações Geométricas: rotação - Tecla 2");
       // Utilizando as teclas numéricas 3 e 4 gire o polígono selecionado em relação ao centro da sua BBox.
-      if (estadoTeclado.IsKeyPressed(Keys.D3) && objetoSelecionado != null)
-        Console.WriteLine("## 12. Transformações Geométricas: rotação - Tecla 3");
-      if (estadoTeclado.IsKeyPressed(Keys.D4) && objetoSelecionado != null)
-        Console.WriteLine("## 12. Transformações Geométricas: rotação - Tecla 4");
+      if (estadoTeclado.IsKeyPressed(Keys.D3) && podeEditar && objetoSelecionado is Poligono poligonoAntiHorario)
+        poligonoAntiHorario.RotacaoBBox(passoRotacao);
+      if (estadoTeclado.IsKeyPressed(Keys.D4) && podeEditar && objetoSelecionado is Poligono poligonoHorario)
+        poligonoHorario.RotacaoBBox(-passoRotacao);
       #endregion
 
       #region  Mouse
 
       // ## 6. Visualização: rastro
       // Exiba o “rasto” ao desenhar os segmentos do polígono.
-      // Precisa vir antes do clique direito, para o clique fixar o vértice na posição atual do mouse.
       if (objetoNovo != null)
       {
         objetoNovo.PontosAlterar(PontoMouseObjeto(objetoNovo), objetoNovo.PontosListaTamanho - 1);
@@ -295,15 +288,12 @@ namespace gcgcg
 
       // ## 2. Estrutura de dados: polígono
       // Utilize o mouse para clicar na tela com botão direito e poder desenhar um novo polígono.
-      // O polígono novo nasce com dois pontos: o vértice clicado e o ponto do rastro.
-      // Cada novo clique fixa o rastro onde ele está e cria outro ponto de rastro.
       if (MouseState.IsButtonPressed(MouseButton.Right))
       {
         if (objetoNovo == null)
         {
-          objetoSelecionado = null;
           Ponto4D sruPonto = PontoMouseSRU();
-          objetoNovo = new Poligono(mundo, ref rotuloAtual, [new Ponto4D(sruPonto), new Ponto4D(sruPonto)]);
+          objetoNovo = new Poligono(objetoSelecionado ?? mundo, ref rotuloAtual, [new Ponto4D(sruPonto), new Ponto4D(sruPonto)]);
           Ponto4D objetoPonto = PontoMouseObjeto(objetoNovo);
           objetoNovo.PontosAlterar(objetoPonto, 0);
           objetoNovo.PontosAlterar(new Ponto4D(objetoPonto), 1);
@@ -320,7 +310,11 @@ namespace gcgcg
       if (MouseState.IsButtonPressed(MouseButton.Left) && objetoNovo == null)
       {
         objetoSelecionado = null;
-        mundo.ScanLine(PontoMouseSRU(), ref objetoSelecionado);
+        Ponto4D sruPonto = PontoMouseSRU();
+        Grafocena.GrafocenaAtualizar(mundo, grafoLista);
+        foreach (Objeto objeto in grafoLista.Values.Reverse())
+          if (objeto != mundo && objeto.ScanLine(sruPonto, ref objetoSelecionado))
+            break;
 #if CG_DEBUG
         Console.WriteLine("Selecionado: " + (objetoSelecionado != null ? objetoSelecionado.Rotulo : "nenhum"));
 #endif
@@ -329,8 +323,7 @@ namespace gcgcg
       #endregion
     }
 
-    // MousePosition vem em coordenadas lógicas da janela, e não em pixels do framebuffer.
-    // Em telas Retina (macOS) o framebuffer tem o dobro do tamanho, então é preciso usar ClientSize.
+    // MousePosition é em coordenadas lógicas; em telas Retina o FramebufferSize é o dobro.
     private Ponto4D PontoMouseSRU()
     {
       return Utilitario.NDC_TelaSRU(ClientSize.X, ClientSize.Y, new Ponto4D(MousePosition.X, MousePosition.Y));

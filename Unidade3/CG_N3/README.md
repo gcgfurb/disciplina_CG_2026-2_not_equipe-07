@@ -15,7 +15,7 @@ dotnet run
 
 | # | Questão | Situação |
 |---|---|---|
-| 1 | Especificação (diagrama de classes) | pendente |
+| 1 | Especificação (diagrama de classes) | feito |
 | 2 | Polígono: adicionar | feito |
 | 3 | Polígono: remover | feito |
 | 4 | Vértices: mover | feito |
@@ -24,17 +24,17 @@ dotnet run
 | 7 | Aberto/fechado | feito |
 | 8 | Cores | feito |
 | 9 | Seleção com BBox + Scan Line | feito |
-| 10 | Translação | pendente |
-| 11 | Escala | pendente |
-| 12 | Rotação | pendente |
-| 13 | Grafo de cena: selecionar | pendente |
-| 14 | Grafo de cena: transformação | pendente |
+| 10 | Translação | feito |
+| 11 | Escala | feito |
+| 12 | Rotação | feito |
+| 13 | Grafo de cena: selecionar | feito |
+| 14 | Grafo de cena: transformação | feito |
 
 ## Teclas e mouse
 
 | Entrada | Ação |
 |---|---|
-| Botão direito | começa um polígono novo ou adiciona um vértice ao polígono em desenho |
+| Botão direito | começa um polígono novo (filho do selecionado, se houver) ou adiciona um vértice ao polígono em desenho |
 | `Enter` | finaliza o polígono em desenho, que passa a ser o selecionado |
 | Botão esquerdo | seleciona o polígono clicado (ou nenhum, se clicar fora) |
 | `D` | remove o polígono selecionado e seus filhos |
@@ -42,6 +42,9 @@ dotnet run
 | `E` | remove o vértice do polígono selecionado mais próximo do mouse |
 | `P` | alterna o polígono selecionado entre aberto e fechado |
 | `R` / `G` / `B` | pinta o polígono selecionado de vermelho / verde / azul |
+| Setas | move o polígono selecionado |
+| `Home` / `End` | aumenta / diminui o polígono selecionado em relação ao centro da BBox |
+| `3` / `4` | gira o polígono selecionado em relação ao centro da BBox (anti-horário / horário) |
 | `Esc` | sair |
 
 Teclas de apoio do exemplo do professor, mantidas: `Espaço` percorre o grafo de cena,
@@ -89,6 +92,24 @@ arestas. Com paridade ímpar, o polígono é selecionado e a BBox aparece. Caso 
 
 Usa `Objeto.PontoMaisPerto(..., remover: true)`. Quando o polígono fica com menos de dois vértices,
 a própria biblioteca o remove, e a seleção é limpa.
+
+### Transformações (questões 10 a 12)
+
+Só a matriz do objeto muda; os vértices não. As rotinas `MatrizEscalaXYZBBox` e
+`MatrizRotacaoZBBox` da biblioteca usam o centro da BBox (global) como se fosse local, então o pivô
+sai do lugar depois de uma translação. Por isso o `Poligono` compõe translação, escala/rotação e
+translação de volta, com o centro convertido para o espaço do pai.
+
+### Grafo de cena (questões 13 e 14)
+
+O polígono novo vira filho do polígono selecionado (ou do mundo, se nada estiver selecionado).
+Os vértices são guardados no espaço do pai, e o desenho acumula as matrizes do grafo, então os filhos
+acompanham as transformações do pai. Na seleção, os filhos são testados antes dos pais, para que um
+filho desenhado dentro do pai possa ser selecionado.
+
+## Diagrama de classes
+
+[plantuml/CG_N3.puml](plantuml/CG_N3.puml), renderizado em [svg/CG_N3.svg](svg/CG_N3.svg).
 
 ## Cena inicial
 

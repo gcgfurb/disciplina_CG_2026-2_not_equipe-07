@@ -1,0 +1,125 @@
+@startuml CG_N3
+!pragma layout smetana
+
+package gcgcg {
+  class Program {
+    - {static} Main() : void
+  }
+
+  class Mundo {
+    - {static} mundo : Objeto
+    - rotuloAtual : char
+    - grafoLista : Dictionary<char, Objeto>
+    - objetoSelecionado : Objeto
+    - objetoNovo : Poligono
+    - matrizGrafo : Transformacao4D
+    - passoTranslacao : double
+    - fatorEscala : double
+    - passoRotacao : double
+    # OnLoad() : void
+    # OnRenderFrame(e : FrameEventArgs) : void
+    # OnUpdateFrame(e : FrameEventArgs) : void
+    # OnResize(e : ResizeEventArgs) : void
+    # OnUnload() : void
+    - PontoMouseSRU() : Ponto4D
+    - PontoMouseObjeto(objeto : Objeto) : Ponto4D
+  }
+
+  class Poligono {
+    + Poligono(paiRef : Objeto, rotulo : char, pontosPoligono : List<Ponto4D>)
+    + PontosRemoverUltimo() : void
+    + EscalaBBox(escala : double) : void
+    + RotacaoBBox(angulo : double) : void
+    - CentroBBoxNoPai() : Ponto4D
+  }
+}
+
+package CG_Biblioteca {
+  class Objeto {
+    - rotulo : char
+    # paiRef : Objeto
+    - objetosLista : List<Objeto>
+    # pontosLista : List<Ponto4D>
+    - bBox : BBox
+    - matriz : Transformacao4D
+    - matrizGlobal : Transformacao4D
+    + PrimitivaTipo : PrimitiveType
+    + ShaderObjeto : Shader
+    + ObjetoAtualizar() : void
+    + ObjetoRemover() : void
+    + ObjetoMatrizGlobal() : Transformacao4D
+    + Desenhar(matrizGrafo : Transformacao4D, objetoSelecionado : Objeto) : void
+    + PontosAdicionar(pto : Ponto4D) : void
+    + PontosAlterar(pto : Ponto4D, posicao : int) : void
+    + PontoMaisPerto(mousePto : Ponto4D, remover : bool) : int
+    + MatrizGlobalInversa(mousePto : Ponto4D) : Ponto4D
+    + MatrizTranslacaoXYZ(tx : double, ty : double, tz : double) : void
+    + MatrizEscalaXYZ(sx : double, sy : double, sz : double) : void
+    + MatrizRotacao(angulo : double) : void
+    + ScanLine(ptoClique : Ponto4D, objetoSelecionado : Objeto) : bool
+  }
+
+  class BBox {
+    - menorX, menorY, menorZ : double
+    - maiorX, maiorY, maiorZ : double
+    - centro : Ponto4D
+    + Atualizar(matriz : Transformacao4D, pontosLista : List<Ponto4D>) : void
+    + Dentro(pto : Ponto4D) : bool
+    + ObterCentro : Ponto4D
+    + Desenhar() : void
+  }
+
+  class Transformacao4D {
+    - matriz : double[16]
+    + AtribuirIdentidade() : void
+    + AtribuirTranslacao(tx : double, ty : double, tz : double) : void
+    + AtribuirEscala(sx : double, sy : double, sz : double) : void
+    + AtribuirRotacaoZ(radianos : double) : void
+    + MultiplicarMatriz(t : Transformacao4D) : Transformacao4D
+    + MultiplicarPonto(pto : Ponto4D) : Ponto4D
+    + Inversa() : void
+  }
+
+  class Ponto4D {
+    + X : double
+    + Y : double
+    + Z : double
+    + W : double
+  }
+
+  class Grafocena <<static>> {
+    + {static} GrafocenaAtualizar(mundo : Objeto, grafoLista : Dictionary<char, Objeto>) : void
+    + {static} GrafoCenaProximo(mundo : Objeto, objetoSelecionado : Objeto, grafoLista : Dictionary<char, Objeto>) : Objeto
+  }
+
+  abstract class Matematica {
+    + {static} Dentro(bBox : BBox, pto : Ponto4D) : bool
+    + {static} DistanciaQuadrado(ptoA : Ponto4D, ptoB : Ponto4D) : double
+    + {static} ScanLine(ptoClique : Ponto4D, ptoIni : Ponto4D, ptoFim : Ponto4D) : bool
+  }
+
+  class Utilitario <<static>> {
+    + {static} NDC_TelaSRU(largura : int, altura : int, mousePosition : Ponto4D) : Ponto4D
+  }
+
+  class Shader
+}
+
+class GameWindow <<OpenTK>>
+
+GameWindow <|-- Mundo
+Objeto <|-- Poligono
+Program ..> Mundo : cria
+Mundo --> "1" Objeto : mundo
+Mundo --> "0..1" Poligono : objetoNovo
+Mundo ..> Grafocena
+Mundo ..> Utilitario
+Objeto "0..1" o-- "*" Objeto : filhos
+Objeto *-- "1" BBox
+Objeto *-- "2" Transformacao4D
+Objeto o-- "*" Ponto4D
+Objeto --> "1" Shader
+BBox ..> Matematica
+Objeto ..> Matematica
+
+@enduml
