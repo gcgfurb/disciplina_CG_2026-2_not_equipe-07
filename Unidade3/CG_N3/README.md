@@ -104,8 +104,7 @@ translação de volta, com o centro convertido para o espaço do pai.
 
 O polígono novo vira filho do polígono selecionado (ou do mundo, se nada estiver selecionado).
 Os vértices são guardados no espaço do pai, e o desenho acumula as matrizes do grafo, então os filhos
-acompanham as transformações do pai. Na seleção, os filhos são testados antes dos pais, para que um
-filho desenhado dentro do pai possa ser selecionado.
+acompanham as transformações do pai.
 
 ## Diagrama de classes
 

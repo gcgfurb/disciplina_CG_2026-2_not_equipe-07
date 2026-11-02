@@ -12,7 +12,6 @@ using OpenTK.Windowing.GraphicsLibraryFramework;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Linq;
 
 namespace gcgcg
 {
@@ -310,14 +309,7 @@ namespace gcgcg
       if (MouseState.IsButtonPressed(MouseButton.Left) && objetoNovo == null)
       {
         objetoSelecionado = null;
-        Ponto4D sruPonto = PontoMouseSRU();
-        Grafocena.GrafocenaAtualizar(mundo, grafoLista);
-        foreach (Objeto objeto in grafoLista.Values.Reverse())
-          if (objeto != mundo && objeto.ScanLine(sruPonto, ref objetoSelecionado))
-            break;
-#if CG_DEBUG
-        Console.WriteLine("Selecionado: " + (objetoSelecionado != null ? objetoSelecionado.Rotulo : "nenhum"));
-#endif
+        mundo.ScanLine(PontoMouseSRU(), ref objetoSelecionado);
       }
 
       #endregion
