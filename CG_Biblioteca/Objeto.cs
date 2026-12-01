@@ -99,15 +99,7 @@ namespace CG_Biblioteca
     public void ObjetoAtualizar()
     {
       //FIXME: deveria chamar OnUnload() mas sem ir para os filhos
-      float[] vertices = new float[pontosLista.Count * 3];
-      int ptoLista = 0;
-      for (int i = 0; i < vertices.Length; i += 3)
-      {
-        vertices[i] = (float)pontosLista[ptoLista].X;
-        vertices[i + 1] = (float)pontosLista[ptoLista].Y;
-        vertices[i + 2] = (float)pontosLista[ptoLista].Z;
-        ptoLista++;
-      }
+      float[] vertices = VerticesDados();
 
       GL.PointSize(primitivaTamanho);
 
@@ -125,11 +117,36 @@ namespace CG_Biblioteca
       GL.BufferData(BufferTarget.ArrayBuffer, vertices.Length * sizeof(float), vertices, BufferUsageHint.StaticDraw);
       _vertexArrayObject = GL.GenVertexArray();
       GL.BindVertexArray(_vertexArrayObject);
-      GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), 0);
-      GL.EnableVertexAttribArray(0);
+      VerticesAtributos();
 
       matrizGlobal = ObjetoMatrizGlobal();    // Atualiza a matrizGlobal
       bBox.Atualizar(matrizGlobal, pontosLista);
+    }
+
+    // Unidade 4: VerticesDados() e VerticesAtributos() são virtuais para que uma subclasse possa
+    // enviar outros atributos por vértice junto com a posição (ex.: normal e coordenada de textura
+    // no Cubo). Sem sobrescrever, o comportamento é o mesmo de antes: só x, y, z na location 0.
+
+    /// Dados enviados para o VBO do objeto, um bloco por ponto de pontosLista.
+    protected virtual float[] VerticesDados()
+    {
+      float[] vertices = new float[pontosLista.Count * 3];
+      int ptoLista = 0;
+      for (int i = 0; i < vertices.Length; i += 3)
+      {
+        vertices[i] = (float)pontosLista[ptoLista].X;
+        vertices[i + 1] = (float)pontosLista[ptoLista].Y;
+        vertices[i + 2] = (float)pontosLista[ptoLista].Z;
+        ptoLista++;
+      }
+      return vertices;
+    }
+
+    /// Descreve para o VAO (que está vinculado) como ler os dados de VerticesDados().
+    protected virtual void VerticesAtributos()
+    {
+      GL.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, 3 * sizeof(float), 0);
+      GL.EnableVertexAttribArray(0);
     }
 
     public Transformacao4D ObjetoMatrizGlobal()

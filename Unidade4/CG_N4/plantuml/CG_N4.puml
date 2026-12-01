@@ -1,0 +1,105 @@
+@startuml CG_N4
+!pragma layout smetana
+
+package gcgcg {
+  class Program {
+    - {static} Main(args : string[]) : void
+  }
+
+  class Mundo {
+    - {static} mundo : Objeto
+    - _cuboMaior : Cubo
+    - _cuboMenor : Cubo
+    - orbitaAtiva : bool
+    - _texturaEquipe : Texture
+    - _texturaCuboMenor : Texture
+    - _texturaEspecular : Texture
+    - _shadersCuboMaior : Shader[]
+    - _shadersCuboMenor : Shader[]
+    - iluminacaoModo : int
+    - lampadas : List<Ponto>
+    - _camera : Camera
+    - cameraDistancia : float
+    # OnLoad() : void
+    # OnRenderFrame(e : FrameEventArgs) : void
+    # OnUpdateFrame(e : FrameEventArgs) : void
+    # OnResize(e : ResizeEventArgs) : void
+    # OnUnload() : void
+    - CuboMenorPosicionar(angulo : double) : void
+    - CameraReiniciar() : void
+    - CameraAtualizar() : void
+    - IluminacaoAlterar(modo : int) : void
+    - IluminacaoConfigurar(shader : Shader) : void
+    + RoteiroPrints(pasta : string) : void
+    - PrintSalvar(arquivo : string) : void
+  }
+  note right of Mundo
+    partial: Mundo.cs (cena, órbita,
+    iluminação, câmera) e Captura.cs (prints)
+  end note
+
+  class Cubo {
+    - {static} vertices : Ponto4D[]
+    - {static} faces : (int[], Vector3)[]
+    - normais : List<Vector3>
+    - texturas : List<Vector2>
+    + Cubo(paiRef : Objeto, rotulo : char)
+    # VerticesDados() : float[]
+    # VerticesAtributos() : void
+  }
+
+  class Ponto {
+    + Ponto(paiRef : Objeto, rotulo : char, pto : Ponto4D)
+  }
+}
+
+package CG_Biblioteca {
+  class Objeto {
+    # paiRef : Objeto
+    # pontosLista : List<Ponto4D>
+    + ShaderObjeto : Shader
+    + ObjetoAtualizar() : void
+    # VerticesDados() : float[]
+    # VerticesAtributos() : void
+    + Desenhar(matrizGrafo : Transformacao4D, camera : Camera) : void
+    + MatrizTranslacaoXYZ(tx : double, ty : double, tz : double) : void
+    + MatrizEscalaXYZ(sx : double, sy : double, sz : double) : void
+    + MatrizRotacao(angulo : double) : void
+    + ObjetoRemover() : void
+  }
+  class Camera {
+    + Position : Vector3
+    + Front : Vector3
+    + Yaw : float
+    + Pitch : float
+    + Fov : float
+    + GetViewMatrix() : Matrix4
+    + GetProjectionMatrix() : Matrix4
+  }
+  class Shader
+  class Texture {
+    + {static} LoadFromFile(path : string) : Texture
+    + Use(unit : TextureUnit) : void
+  }
+  class Transformacao4D
+  class BBox
+}
+
+Program ..> Mundo
+Mundo --> "2" Cubo
+Mundo --> "0..4" Ponto : lâmpadas
+Mundo --> Camera
+Mundo --> "3" Texture
+Mundo --> "*" Shader
+Cubo --|> Objeto
+Ponto --|> Objeto
+Objeto --> "0..*" Objeto : filhos
+Objeto --> Shader
+Objeto --> BBox
+Objeto --> Transformacao4D
+
+note bottom of Cubo
+  O cubo menor é filho do cubo maior no grafo de cena.
+end note
+
+@enduml
